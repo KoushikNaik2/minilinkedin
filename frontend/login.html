@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Mini LinkedIn</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f3f2ef; }
+        .hide { display: none !important; }
+        .blob {
+            position: absolute; filter: blur(60px); opacity: 0.6; z-index: -1;
+            border-radius: 50%; animation: float 10s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex items-center justify-center relative overflow-hidden">
+    
+    <!-- Animated Background Blobs -->
+    <div class="blob bg-brand-500 w-[500px] h-[500px] -top-32 -left-32"></div>
+    <div class="blob bg-purple-500 w-[400px] h-[400px] -bottom-20 -right-20 animation-delay-2000"></div>
+
+    <div class="bg-white/90 backdrop-blur-xl p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white">
+        
+        <div class="flex items-center justify-center gap-3 mb-8">
+            <div class="w-12 h-12 bg-brand-600 rounded-lg flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+                AI
+            </div>
+            <h1 class="text-3xl font-bold text-brand-700 tracking-tight">MiniLinked</h1>
+        </div>
+
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">Welcome to your professional community</h2>
+        <p class="text-sm text-gray-500 mb-8">Connect with peers, share knowledge, and explore AI-powered enhancements.</p>
+
+        <!-- Toggle Auth Mode -->
+        <div class="flex rounded-lg bg-gray-100 p-1 mb-6 relative">
+            <div id="auth-tab-indicator" class="absolute top-1 left-1 w-[calc(50%-4px)] h-[calc(100%-8px)] bg-white rounded shadow-sm transition-transform duration-300"></div>
+            <button class="relative z-10 w-1/2 py-2 text-sm font-semibold tracking-wide text-brand-600" onclick="toggleAuthMode(true)">Log in</button>
+            <button class="relative z-10 w-1/2 py-2 text-sm font-semibold tracking-wide text-gray-500" onclick="toggleAuthMode(false)">Sign up</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuth(event)">
+            
+            <div id="name-group" class="mb-4 hide">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <input type="text" id="name" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition transition-shadow bg-gray-50/50" placeholder="John Doe">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input type="email" id="email" required class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition transition-shadow bg-gray-50/50" placeholder="john@example.com">
+            </div>
+            
+            <div class="mb-6 relative">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                <input type="password" id="password" required minlength="6" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition transition-shadow bg-gray-50/50" placeholder="••••••••">
+            </div>
+
+            <div id="auth-error" class="text-red-500 text-xs font-semibold mb-4 bg-red-50 p-3 rounded-lg hide border border-red-100 flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation mt-0.5"></i> <span>Invalid credentials</span>
+            </div>
+
+            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 px-4 rounded-xl transition duration-200 shadow-md hover:shadow-lg flex justify-center items-center h-[52px]">
+                <span id="submit-text">Sign In</span>
+                <i id="submit-loader" class="fa-solid fa-spinner fa-spin hide ml-2"></i>
+            </button>
+            
+        </form>
+
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    
+    <script src="/js/utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        // Inline UI logic for Login page toggling
+        let isLogin = true;
+
+        function toggleAuthMode(login) {
+            isLogin = login;
+            const indicator = document.getElementById('auth-tab-indicator');
+            const btns = document.querySelectorAll('#auth-tab-indicator ~ button');
+            const nameGrp = document.getElementById('name-group');
+            const nameInp = document.getElementById('name');
+            const submitText = document.getElementById('submit-text');
+
+            if(isLogin) {
+                indicator.style.transform = 'translateX(0)';
+                btns[0].classList.replace('text-gray-500', 'text-brand-600');
+                btns[1].classList.replace('text-brand-600', 'text-gray-500');
+                nameGrp.classList.add('hide');
+                nameInp.removeAttribute('required');
+                submitText.innerText = 'Sign In';
+            } else {
+                indicator.style.transform = 'translateX(100%)';
+                btns[1].classList.replace('text-gray-500', 'text-brand-600');
+                btns[0].classList.replace('text-brand-600', 'text-gray-500');
+                nameGrp.classList.remove('hide');
+                nameInp.setAttribute('required', 'true');
+                submitText.innerText = 'Agree & Join';
+            }
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const name = document.getElementById('name').value;
+            const errBox = document.getElementById('auth-error');
+            const errSpan = errBox.querySelector('span');
+            const submitBtn = document.querySelector('button[type="submit"]');
+            const loader = document.getElementById('submit-loader');
+
+            errBox.classList.add('hide');
+            loader.classList.remove('hide');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-80', 'cursor-not-allowed');
+
+            try {
+                if (isLogin) {
+                    // Firebase Sign In
+                    await firebase.auth().signInWithEmailAndPassword(email, password);
+                } else {
+                    // Firebase Sign Up
+                    const userCredential = await firebase.auth().createUserWithEmailAndPassword(email, password);
+                    
+                    // We need to pass the name up via token before first load or immediately sync with backend
+                    // Auth state observer handles registering in backend
+                    // Wait briefly so auth token refreshes and UI redirect triggers via auth observer
+                    window.localStorage.setItem('tempSignupName', name); 
+                }
+            } catch (error) {
+                errSpan.innerText = error.message;
+                errBox.classList.remove('hide');
+                loader.classList.add('hide');
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-80', 'cursor-not-allowed');
+            }
+        }
+    </script>
+</body>
+</html>
